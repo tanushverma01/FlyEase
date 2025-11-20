@@ -2,6 +2,11 @@
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -9,6 +14,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Serve static files from dist folder in production
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, 'dist')));
+}
 
 // MongoDB connection
 mongoose.connect('mongodb://localhost:27017/flyease_travel', {
@@ -151,9 +161,25 @@ app.get("/bookings", async (req, res) => {
 
 // Test route
 app.get("/", (req, res) => {
-    res.json({ message: "FlyEase Travel Backend is running!" });
+    if (process.env.NODE_ENV === 'production') {
+        res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    } else {
+        res.json({ message: "FlyEase Travel Backend is running! Use 'npm run dev' for frontend." });
+    }
 });
 
-app.listen(3001, () => {
-    console.log("Server listening on port 3001");
+// API routes should come before the catch-all route
+// Catch-all handler: send back React's index.html file for client-side routing
+if (process.env.NODE_ENV === 'production') {
+    app.get('*', (req, res) => {
+        res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    });
+}
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+    if (process.env.NODE_ENV !== 'production') {
+        console.log("For frontend, run 'npm run dev' in a separate terminal");
+    }
 });
